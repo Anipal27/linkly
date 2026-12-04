@@ -16,7 +16,7 @@ import java.util.List;
 import java.util.Map;
 
 @Service
-public class ShortUrlServiceImp implements ShortUrlService {
+public class ShortUrlServiceImpl implements ShortUrlService {
 
     @Autowired
     private ShortUrlRepository shortUrlRepository;

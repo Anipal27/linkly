@@ -5,7 +5,10 @@ import com.myorg.linkly.dto.reponse.GenericResponseDto;
 import com.myorg.linkly.dto.reponse.UserResponseDto;
 import com.myorg.linkly.dto.request.UserRequestDto;
 import com.myorg.linkly.entity.User;
+import com.myorg.linkly.entity.UserMetaData;
+import com.myorg.linkly.repository.UserMetaDataRepository;
 import com.myorg.linkly.repository.UserRepository;
+import jakarta.transaction.Transactional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -16,17 +19,24 @@ import java.util.ArrayList;
 import java.util.List;
 
 @Service
-public class UserServiceImp implements UserService {
+public class UserServiceImpl implements UserService {
     private final UserRepository userRepository ;
+    private final UserMetaDataRepository userMetaDataRepository ;
 
-    UserServiceImp(UserRepository userRepository){
+    UserServiceImpl(UserRepository userRepository, UserMetaDataRepository userMetaDataRepository) {
         this.userRepository = userRepository;
+        this.userMetaDataRepository = userMetaDataRepository;
     }
 
     @Override
+    @Transactional
     public UserResponseDto registerUser(UserRequestDto userRequestDto) {
         User user = mapUserRequestDtoToUser(userRequestDto,new User());
         userRepository.save(user);
+        UserMetaData userMetaData = new UserMetaData();
+        userMetaData.setUserId(user.getId());
+        userMetaData.setInterest(null);
+        userMetaDataRepository.save(userMetaData);
         return  mapUserToUserResponseDto(user);
     }
 
@@ -43,16 +53,13 @@ public class UserServiceImp implements UserService {
 
     @Override
     public UserResponseDto getUserById(Long id) {
-        User user = userRepository.findById(id).orElse(null);
-        return (user!=null)?mapUserToUserResponseDto(user):null;
+        User user = userRepository.findById(id).orElseThrow(() -> new RuntimeException());
+        return mapUserToUserResponseDto(user);
     }
 
     @Override
     public UserResponseDto updateUser(UserRequestDto userRequestDto, Long id) {
-        User user = userRepository.findById(id).orElse(null);
-        if(user == null){
-            return null;
-        }
+        User user = userRepository.findById(id).orElseThrow(() -> new RuntimeException("user id: " + id + " doesn't exist!"));
         user = userRepository.save(mapUserRequestDtoToUser(userRequestDto,user));
         return mapUserToUserResponseDto(user);
     }
